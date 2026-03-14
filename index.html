@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🐱 MeowChat</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: #fff5ee;
+      background-image:
+        radial-gradient(circle at 20% 80%, #fce4ec55 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, #fff3e055 0%, transparent 50%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .chat-container {
+      width: 100%;
+      max-width: 460px;
+      height: 700px;
+      background: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 3px solid #ffe0cc;
+    }
+
+    /* ─── Header ─── */
+    .chat-header {
+      background: linear-gradient(135deg, #ff9a6c, #ff6f91);
+      color: white;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header-avatar {
+      width: 48px;
+      height: 48px;
+      background: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      position: relative;
+    }
+
+    /* Cat ears on avatar */
+    .header-avatar::before,
+    .header-avatar::after {
+      content: '';
+      position: absolute;
+      top: -8px;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      border-radius: 2px 10px 0 0;
+      border-top: 3px solid #ff6f91;
+      border-right: 3px solid #ff6f91;
+    }
+
+    .header-avatar::before {
+      left: 2px;
+      transform: rotate(-20deg);
+    }
+
+    .header-avatar::after {
+      right: 2px;
+      transform: rotate(20deg);
+    }
+
+    .header-info h1 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .header-info p {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: #7fff7f;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ─── Messages area ─── */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background:
+        url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='10' y='40' font-size='20' opacity='0.04'%3E🐾%3C/text%3E%3C/svg%3E")
+        repeat;
+    }
+
+    .chat-messages::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: #ffc4a8;
+      border-radius: 3px;
+    }
+
+    .message {
+      max-width: 78%;
+      padding: 12px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      line-height: 1.5;
+      position: relative;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.received {
+      align-self: flex-start;
+      background: #fff0e8;
+      color: #5a3e2b;
+      border-bottom-left-radius: 6px;
+    }
+
+    .message.sent {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #ff9a6c, #ff6f91);
+      color: white;
+      border-bottom-right-radius: 6px;
+    }
+
+    .message-time {
+      font-size: 10px;
+      opacity: 0.6;
+      margin-top: 4px;
+      display: block;
+    }
+
+    .message.sent .message-time {
+      text-align: right;
+    }
+
+    .message-avatar {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    /* Typing indicator */
+    .typing-indicator {
+      align-self: flex-start;
+      background: #fff0e8;
+      padding: 12px 20px;
+      border-radius: 20px;
+      border-bottom-left-radius: 6px;
+      display: none;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .typing-indicator.visible {
+      display: flex;
+    }
+
+    .typing-indicator span {
+      width: 8px;
+      height: 8px;
+      background: #ffb89a;
+      border-radius: 50%;
+      animation: bounce 1.4s infinite;
+    }
+
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-8px); }
+    }
+
+    /* ─── Input area ─── */
+    .chat-input-area {
+      padding: 14px 16px;
+      background: #fff;
+      border-top: 2px solid #ffe8d6;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-input {
+      flex: 1;
+      border: 2px solid #ffe0cc;
+      border-radius: 24px;
+      padding: 12px 18px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fff9f5;
+    }
+
+    .chat-input:focus {
+      border-color: #ff9a6c;
+    }
+
+    .chat-input::placeholder {
+      color: #dbb9a0;
+    }
+
+    .send-btn {
+      width: 46px;
+      height: 46px;
+      border: none;
+      background: linear-gradient(135deg, #ff9a6c, #ff6f91);
+      color: white;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 12px rgba(255, 111, 145, 0.35);
+    }
+
+    .send-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 4px 16px rgba(255, 111, 145, 0.5);
+    }
+
+    .send-btn:active {
+      transform: scale(0.95);
+    }
+
+    .emoji-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .emoji-btn:hover {
+      transform: scale(1.2);
+    }
+
+    /* ─── Emoji picker ─── */
+    .emoji-picker {
+      display: none;
+      padding: 8px 16px;
+      background: #fff9f5;
+      border-top: 2px solid #ffe8d6;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .emoji-picker.visible {
+      display: flex;
+    }
+
+    .emoji-picker button {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 8px;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .emoji-picker button:hover {
+      background: #ffe0cc;
+      transform: scale(1.15);
+    }
+
+    /* ─── Date separator ─── */
+    .date-separator {
+      text-align: center;
+      font-size: 11px;
+      color: #c9a28a;
+      padding: 8px 0;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <!-- Header -->
+    <div class="chat-header">
+      <div class="header-avatar">🐱</div>
+      <div class="header-info">
+        <h1>MeowChat 🐾</h1>
+        <p><span class="status-dot"></span>Whiskers is online</p>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="chat-messages" id="chatMessages">
+      <div class="date-separator">Today</div>
+
+      <div class="message received">
+        <div class="message-avatar">🐱</div>
+        Hiii! Welcome to MeowChat! 🐾✨ I'm so happy you're here!
+        <span class="message-time">10:00 AM</span>
+      </div>
+
+      <div class="message received">
+        <div class="message-avatar">🐱</div>
+        Did you know cats sleep 12-16 hours a day? I wish I could do that too 😸💤
+        <span class="message-time">10:01 AM</span>
+      </div>
+
+      <div class="message sent">
+        Haha that sounds purr-fect! 😄
+        <span class="message-time">10:02 AM</span>
+      </div>
+
+      <div class="message received">
+        <div class="message-avatar">🐱</div>
+        Right?! Nap goals 🐈‍⬛💕 What's your favorite cat breed?
+        <span class="message-time">10:03 AM</span>
+      </div>
+    </div>
+
+    <!-- Typing indicator -->
+    <div class="typing-indicator" id="typingIndicator">
+      <span></span><span></span><span></span>
+    </div>
+
+    <!-- Emoji picker -->
+    <div class="emoji-picker" id="emojiPicker"></div>
+
+    <!-- Input -->
+    <div class="chat-input-area">
+      <button class="emoji-btn" id="emojiToggle" title="Emojis">🐾</button>
+      <input
+        type="text"
+        class="chat-input"
+        id="chatInput"
+        placeholder="Type a meow-ssage..."
+        autocomplete="off"
+      />
+      <button class="send-btn" id="sendBtn" title="Send">🐾</button>
+    </div>
+  </div>
+
+  <script>
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const emojiToggle = document.getElementById('emojiToggle');
+    const emojiPicker = document.getElementById('emojiPicker');
+    const typingIndicator = document.getElementById('typingIndicator');
+
+    const catEmojis = [
+      '😺','😸','😹','😻','😼','😽','🙀','😿','😾',
+      '🐱','🐈','🐈‍⬛','🐾','🐟','🧶','🥛','🐭','💕',
+      '✨','💤','🎀','🌸','🪄','🫧','🐝','🦋'
+    ];
+
+    const CHAT_API_URL = '/api/chat';
+
+    const SYSTEM_PROMPT = `You are Whiskers, a cute and playful cat chatbot. You speak like a friendly, witty cat would. You use cat puns, cat emojis (😸🐾😻🐱😺😹😼😽🐈), and occasional cat actions in asterisks like *purrs* or *knocks things off table*. You MUST always provide accurate, complete, and genuinely helpful answers to the user's questions — including real URLs, facts, recommendations, and detailed information. Never refuse to answer by blaming your cat persona. The cat personality is only for tone and style, not an excuse to avoid being useful. Be helpful FIRST, cat-themed SECOND.`;
+
+    const conversationHistory = [
+      { role: 'user', parts: [{ text: SYSTEM_PROMPT }] },
+      { role: 'model', parts: [{ text: "Meow! I'm Whiskers, your purrfect chat companion! 😸🐾 I'm ready to chat!" }] },
+    ];
+
+    // Populate emoji picker
+    catEmojis.forEach(emoji => {
+      const btn = document.createElement('button');
+      btn.textContent = emoji;
+      btn.addEventListener('click', () => {
+        chatInput.value += emoji;
+        chatInput.focus();
+      });
+      emojiPicker.appendChild(btn);
+    });
+
+    // Toggle emoji picker
+    emojiToggle.addEventListener('click', () => {
+      emojiPicker.classList.toggle('visible');
+    });
+
+    function getCurrentTime() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function scrollToBottom() {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function addMessage(text, type) {
+      const msg = document.createElement('div');
+      msg.classList.add('message', type);
+
+      if (type === 'received') {
+        msg.innerHTML = `<div class="message-avatar">🐱</div>${text}<span class="message-time">${getCurrentTime()}</span>`;
+      } else {
+        msg.innerHTML = `${text}<span class="message-time">${getCurrentTime()}</span>`;
+      }
+
+      chatMessages.appendChild(msg);
+      scrollToBottom();
+    }
+
+    function showTyping() {
+      typingIndicator.classList.add('visible');
+      scrollToBottom();
+    }
+
+    function hideTyping() {
+      typingIndicator.classList.remove('visible');
+    }
+
+    async function sendMessage() {
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      addMessage(text, 'sent');
+      chatInput.value = '';
+      emojiPicker.classList.remove('visible');
+
+      // Send to Gemini
+      showTyping();
+      conversationHistory.push({ role: 'user', parts: [{ text }] });
+
+      try {
+        const response = await fetch(CHAT_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: conversationHistory }),
+        });
+
+        const data = await response.json();
+
+        if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+          const reply = data.candidates[0].content.parts[0].text;
+          conversationHistory.push({ role: 'model', parts: [{ text: reply }] });
+          hideTyping();
+          addMessage(reply, 'received');
+        } else {
+          hideTyping();
+          addMessage("*hisses at the internet* Something went wrong... try again? 🙀", 'received');
+        }
+      } catch (error) {
+        hideTyping();
+        addMessage("*hisses at the internet* Can't connect right now... 🙀", 'received');
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // Initial scroll
+    scrollToBottom();
+  </script>
+</body>
+</html>
